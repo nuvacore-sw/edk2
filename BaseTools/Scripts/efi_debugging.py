@@ -765,6 +765,7 @@ class GuidNames:
             # Walk backwards looking for a toolchain like name.
             # Then look for GUID database:
             # Build/OvmfX64//DEBUG_XCODE5/FV/Guid.xref
+            build_root = None
             for i in reversed(module_path.split(os.sep)):
                 if (i.startswith('DEBUG_') or
                     i.startswith('RELEASE_') or
@@ -772,6 +773,12 @@ class GuidNames:
                     build_root = os.path.join(
                         module_path.rsplit(i, 1)[0], i)
                     break
+
+            if build_root is None:
+                # Not an EDK2 build objfile (e.g. TF-A or other non-EDK2 image):
+                # there is no Guid.xref to sync from, so skip it rather than
+                # raising UnboundLocalError on build_root below.
+                return False
 
             xref = os.path.join(build_root, 'FV', 'Guid.xref')
 
