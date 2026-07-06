@@ -375,6 +375,17 @@ def patch_ctypes(pointer_width=8):
     called prior to use or sizeof() to initialize _fields_.
     '''
 
+    # ctypes _fields_ can only be assigned once per class, so this can run only
+    # once per process. Make a repeat call (e.g. sourcing efi_gdb.py again in
+    # the same GDB session) a no-op rather than raising "_fields_ is final".
+    already = getattr(patch_ctypes, '_pointer_width', None)
+    if already is not None:
+        if already != pointer_width:
+            print('efi_debugging: ctypes already patched for pointer_width='
+                  f'{already}; ignoring request for {pointer_width} '
+                  '(restart GDB to change it).')
+        return
+
     if sizeof(c_void_p) == pointer_width:
         patch_type = None
     elif pointer_width == 16:
@@ -403,6 +414,8 @@ def patch_ctypes(pointer_width=8):
 
     # patch up anything else that needs to know pointer_width
     EfiStatusClass(pointer_width)
+
+    patch_ctypes._pointer_width = pointer_width
 
 
 def ctype_to_str(ctype, indent='', hide_list=[]):
